@@ -1,0 +1,14 @@
+# 轻量 ONNX 路径：不引入 torch，也不引入 PyPI 包 silero-vad
+# （该包硬依赖 torch>=1.12，wheel 约 7 MB + torch 体积，不符合「最轻」目标）。
+# ONNX 图的输入/输出契约见 adapter.py 顶部注释（核实自上游 utils_vad.OnnxWrapper）。
+
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+python-multipart>=0.0.6
+# onnxruntime 下限取上游 silero-vad[onnx-cpu] extra 声明的最低版本
+onnxruntime>=1.16.1
+numpy>=1.24.0
+# 音频读取（libsndfile）：wav/flac/ogg 开箱可用；mp3 需 libsndfile >= 1.1
+soundfile>=0.12.0
+# 重采样用 resample_poly；缺失时 adapter 回退 numpy 线性插值（精度较低）
+scipy>=1.14.0

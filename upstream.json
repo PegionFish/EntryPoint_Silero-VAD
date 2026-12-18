@@ -1,0 +1,12 @@
+{
+  "upstream": "https://github.com/snakers4/silero-vad",
+  "module_ids": [
+    "silero-vad"
+  ],
+  "module_name": "Silero VAD 语音活动检测",
+  "module_version": "0.1.0",
+  "adapted_from": "https://github.com/PegionFish/EntryPoint",
+  "entrypoint_commit": "ed280bcc",
+  "synced_at": "2026-12-18",
+  "models": []
+}

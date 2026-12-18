@@ -1,0 +1,22 @@
+# Python 运行产物
+__pycache__/
+*.pyc
+.pytest_cache/
+.pytest-tmp/
+
+# 本地虚拟环境（依赖安装目录，不入模块仓）
+.venv/
+venv/
+
+# 模型权重 —— module.toml [[models]].target_dir，权重任何情况下都不入库
+silero-vad-v6.3/
+silero-vad-v6.3-16k-op15/
+
+# 权重文件兜底（防止手工放置的权重被误提交）
+*.onnx
+*.jit
+*.safetensors
+
+# 运行产物
+output/
+usage.json

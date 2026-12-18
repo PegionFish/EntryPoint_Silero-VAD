@@ -1,0 +1,86 @@
+# Silero VAD 模块清单（脚手架）—— 权重不入包，运行时由 daemon 按 [[models]] 下载。
+#
+# 核实记录（2026-12-13）：
+# - 上游 snakers4/silero-vad 最新 release v6.3 的 assets 为空（GitHub API），
+#   权重只存在于仓库 src/silero_vad/data/ 与 PyPI 包 silero-vad 内；
+# - silero_vad.onnx = 2,204,103 B；silero_vad_16k_op15.onnx = 1,250,932 B
+#   （GitHub contents API，master 分支；v6.3 tag 路径 HTTP 200 已核）；
+# - 官方 HuggingFace 无 snakers4/silero-vad 仓库（HF API 返回 401），
+#   故主源用 url 直链，未声明 mirrors。
+# - ModelScope 核实（2026-12-13）：无 v6.3 权重——候选仓 pengzhendong/silero-vad（仅 v4/v5）、
+#   onnx-community/silero-vad（onnx/model.onnx 2,243,022 B）、manyeyes/silero-vad-v6-onnx
+#   （2,327,524 B）均与 v6.3 的 2,204,103 B / 1,250,932 B 不符 → 保留 GitHub raw 直链，见 README。
+
+[module]
+id = "silero-vad"
+name = "Silero VAD 语音活动检测"
+version = "0.1.0"
+description = "基于 Silero VAD（ONNX，纯 CPU）的语音活动检测：音频 → 语音时间段 JSON（start/end 秒 + 置信度），可选 RTTM / SRT"
+# TODO(category)：MODULE_SPEC §2.1 的 category 枚举没有 vad；此处取最接近的现有类目 custom，
+# 未擅自扩枚举。扩枚举诉求见 README「需要平台侧支持的事项」。
+category = "custom"
+genre = "silero-vad"
+authors = ["EntryPoint Community"]
+license = "MIT"
+homepage = "https://github.com/snakers4/silero-vad"
+tags = ["vad", "audio", "speech", "onnx", "cpu"]
+
+[runtime]
+type = "python"
+python_version = ">=3.10,<3.13"
+requirements = "requirements.txt"
+entrypoint = "adapter.py"
+start_command = "{venv_python} {MODULE_DIR}/{entrypoint}"
+
+[compute]
+backends = ["cpu"]
+default_backend = "cpu"
+vram_estimate_mb = 0
+# 2026-12-13 本机实测：adapter 进程工作集 ≈97 MB（17.6 s / 16 kHz 音频，vad 推理 0.031 s）。
+ram_estimate_mb = 128
+
+[[models]]
+id = "v6.3"
+capabilities = ["vad"]
+name = "Silero VAD v6.3 (ONNX, 8k/16k)"
+source = "url"
+url = "https://raw.githubusercontent.com/snakers4/silero-vad/v6.3/src/silero_vad/data/silero_vad.onnx"
+target_dir = "silero-vad-v6.3"
+size_estimate_mb = 3
+default = true
+
+[[models]]
+id = "v6.3-16k-op15"
+capabilities = ["vad"]
+name = "Silero VAD v6.3 (ONNX opset15, 仅 16k, 无 If 节点)"
+source = "url"
+url = "https://raw.githubusercontent.com/snakers4/silero-vad/v6.3/src/silero_vad/data/silero_vad_16k_op15.onnx"
+target_dir = "silero-vad-v6.3-16k-op15"
+size_estimate_mb = 2
+
+[interface]
+type = "http"
+health_endpoint = "/health"
+ready_timeout_secs = 30
+
+[[interface.capabilities]]
+name = "vad"
+extension = "audio.vad"
+model_override = true
+description = "语音活动检测：音频 → 语音时间段 JSON（start/end 秒 + 置信度），可选 RTTM / SRT 文本"
+input_type = "audio"
+output_type = "json"
+max_file_size_mb = 2048
+
+[interface.capabilities.params]
+threshold = { type = "float", default = 0.5, min = 0.0, max = 1.0, step = 0.01, description = "语音判定阈值（概率 ≥ 该值视为语音）" }
+neg_threshold = { type = "float", default = -1.0, min = -1.0, max = 1.0, step = 0.01, description = "退出阈值（滞回）；< 0 表示按 threshold - 0.15 自动推导" }
+min_speech_duration_ms = { type = "integer", default = 250, min = 0, max = 60000, description = "短于该时长的语音段丢弃" }
+min_silence_duration_ms = { type = "integer", default = 100, min = 0, max = 60000, description = "语音段结束前需持续静音的时长" }
+speech_pad_ms = { type = "integer", default = 30, min = 0, max = 5000, description = "每段两侧填充时长" }
+max_speech_duration_s = { type = "float", default = 0.0, min = 0.0, description = "单段最长时长（秒）；0 = 不限" }
+sample_rate = { type = "select", default = "16000", options = ["8000", "16000"], description = "推理采样率（输入为其它采样率时重采样）" }
+output_format = { type = "select", default = "json", options = ["json", "rttm", "srt"], description = "产物格式（rttm/srt 走 MODULE_SPEC §5 产物协议写 output_path）" }
+include_rttm = { type = "boolean", default = false, description = "JSON 结果内附带 RTTM 文本" }
+include_srt = { type = "boolean", default = false, description = "JSON 结果内附带 SRT 文本" }
+timeout = { type = "float", default = 0.0, min = 0.0, description = "推理超时秒数（0 = 不限；超时返回 504 TIMEOUT）" }
